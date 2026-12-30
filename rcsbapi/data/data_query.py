@@ -137,9 +137,16 @@ class DataQuery:
                 # If not converted, retrieve id list from dictionary
                 input_ids = list(input_ids[DATA_SCHEMA._root_dict[input_type][0]["name"]])
 
-        # Make all input_ids uppercase if applicable
+        # Normalize entry IDs, but preserve case-sensitive assembly suffixes
+        # such as "deposited". Other ID types retain their existing behavior.
         if isinstance(input_ids[0], str):
-            input_ids = [id.upper() for id in input_ids]
+            if input_type == "assemblies":
+                input_ids = [
+                    entry_id.upper() + separator + assembly_id
+                    for entry_id, separator, assembly_id in (id.partition("-") for id in input_ids)
+                ]
+            else:
+                input_ids = [id.upper() for id in input_ids]
 
         assert isinstance(input_ids, list)
         return (input_type, input_ids)

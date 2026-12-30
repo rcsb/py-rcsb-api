@@ -104,6 +104,36 @@ class QueryTests(unittest.TestCase):
             except Exception as error:
                 self.fail(f"Failed unexpectedly: {error}")
 
+    def testAssemblyIdCase(self) -> None:
+        # Assembly IDs are case sensitive (e.g. "deposited"), even when the
+        # entry ID needs to be normalized to uppercase.
+        cases = [
+            (
+                "assemblies",
+                ["af_afp30034f1-deposited", "4hhb-1"],
+                ["AF_AFP30034F1-deposited", "4HHB-1"],
+            ),
+            (
+                "assemblies",
+                {"assembly_ids": ["af_afp30034f1-deposited"]},
+                ["AF_AFP30034F1-deposited"],
+            ),
+            (
+                "assembly",
+                {"entry_id": "af_afp30034f1", "assembly_id": "deposited"},
+                ["AF_AFP30034F1-deposited"],
+            ),
+            ("entries", ["4hhb"], ["4HHB"]),
+            ("uniprot", ["p68871"], ["P68871"]),
+            ("assemblies", ["4hhb-aB"], ["4HHB-aB"]),
+        ]
+        for input_type, input_ids, expected in cases:
+            with self.subTest(input_type=input_type, input_ids=input_ids):
+                query = DataQuery(input_type=input_type, input_ids=input_ids, return_data_list=["rcsb_id"])
+                self.assertEqual(query.get_input_ids(), expected)
+                for value in expected:
+                    self.assertIn(f'"{value}"', query.get_query())
+
     def testParseGQLError(self) -> None:
         pass
 
@@ -628,6 +658,7 @@ def buildQuery() -> unittest.TestSuite:
     suiteSelect.addTest(QueryTests("testGetEditorLink"))
     suiteSelect.addTest(QueryTests("testExec"))
     suiteSelect.addTest(QueryTests("testLowercaseIds"))
+    suiteSelect.addTest(QueryTests("testAssemblyIdCase"))
     suiteSelect.addTest(QueryTests("testBatchIDs"))
     suiteSelect.addTest(QueryTests("testDocs"))
     suiteSelect.addTest(QueryTests("testAddExamples"))
